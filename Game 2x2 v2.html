@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IQ-Тренажер Таблицы Умножения</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --text-color: #2d3748;
+            --correct-color: #38a169;
+            --wrong-color: #e53e3e;
+        }
+
+        /* Цветовая палитра категорий */
+        .color-2 { background-color: #ff595e; color: white; }
+        .color-3 { background-color: #ffca3a; color: #2d3748; }
+        .color-4 { background-color: #8ac926; color: white; }
+        .color-5 { background-color: #1982c4; color: white; }
+        .color-6 { background-color: #6a4c93; color: white; }
+        .color-7 { background-color: #ff924c; color: white; }
+        .color-8 { background-color: #42cae8; color: #2d3748; }
+        .color-9 { background-color: #f15bb5; color: white; }
+        .color-mixed { background-color: #00b4d8; color: white; }
+        .color-fav { background-color: #ffd700; color: #2d3748; box-shadow: 0 4px 10px rgba(255, 215, 0, 0.2); }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 620px;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.06);
+            padding: 30px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .screen { display: none; animation: fadeIn 0.2s ease-out; }
+        .screen.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Шапка меню с кнопкой сброса */
+        .menu-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        .menu-header h1 { font-size: 26px; margin: 0 0 5px 0; }
+        .menu-header p.subtitle { color: #718096; margin: 0; font-size: 15px; }
+        
+        .reset-btn {
+            background: #fed7d7;
+            color: #c53030;
+            border: none;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .reset-btn:hover { background: #fc8181; color: white; }
+
+        /* Сетка меню со статусом IQ */
+        .grid-menu {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-bottom: 15px;
+        }
+
+        .menu-card {
+            border: none;
+            border-radius: 18px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        }
+        .menu-card:hover { filter: brightness(1.05); transform: translateY(-2px); }
+        .menu-card .title { font-size: 18px; font-weight: bold; }
+        .menu-card .iq-badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: rgba(0,0,0,0.15); color: #fff; }
+        .menu-card .status-dot { font-size: 11px; font-weight: bold; margin-top: 2px; }
+
+        .btn {
+            border: none;
+            border-radius: 16px;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn-large { width: 100%; margin-top: 12px; box-sizing: border-box; }
+
+        /* Игровой интерфейс */
+        .game-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: #edf2f7;
+            padding: 12px 18px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .record-indicator { color: #4a5568; background: #fff; padding: 4px 10px; border-radius: 20px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+
+        #question-text { font-size: 58px; font-weight: 800; margin: 25px 0; }
+
+        .options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+        .options-grid button:last-child { grid-column: span 2; }
+
+        .option-btn {
+            background-color: #edf2f7;
+            color: #2d3748;
+            font-size: 24px;
+            padding: 16px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        .option-btn.correct { background-color: var(--correct-color) !important; color: white !important; }
+        .option-btn.wrong { background-color: var(--wrong-color) !important; color: white !important; }
+
+        #fav-toggle-btn {
+            background: #fff; border: 2px solid #e2e8f0; padding: 10px 25px;
+            border-radius: 30px; font-weight: 600; cursor: pointer; height: 45px;
+        }
+
+        /* Экран параметров */
+        .param-section { background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 20px; margin-bottom: 20px; text-align: left; }
+        .checkbox-group { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+        .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; background: white; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .checkbox-label input { width: 18px; height: 18px; }
+
+        /* Экран результатов */
+        .iq-result-box { font-size: 72px; font-weight: 900; color: #1a365d; margin: 15px 0 5px 0; }
+        .result-status-text { font-size: 20px; font-weight: bold; margin-bottom: 25px; }
+
+        /* Изучение */
+        .study-grid { display: grid; grid-template-columns: 1fr; gap: 20px; max-height: 50vh; overflow-y: auto; }
+        .study-table { padding: 20px; border-radius: 18px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; text-align: left; font-weight: 600; }
+        .study-table h3 { grid-column: span 2; text-align: center; margin: 0 0 10px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="menu-screen" class="screen active">
+        <div class="menu-header">
+            <div>
+                <h1>Интеллект-Тренажер ✖️</h1>
+                <p class="subtitle">Повышай свой IQ, выявляя слабые зоны</p>
+            </div>
+            <button class="reset-btn" onclick="resetAllData()" title="Очистить все рекорды и избранное">
+                🗑️ Сброс
+            </button>
+        </div>
+        
+        <div class="grid-menu" id="menu-cards-container">
+            </div>
+
+        <button class="btn menu-card btn-large color-mixed" style="flex-direction:row; gap:15px;" onclick="openParams('mixed')">
+            <span class="title">🔀 Смешанный режим</span>
+            <span class="iq-badge" id="record-mixed">Рекорд: —</span>
+        </button>
+        
+        <button class="btn menu-card btn-large color-fav" style="flex-direction:row; gap:15px; justify-content: space-between; padding: 16px 25px;" onclick="openParams('fav')">
+            <span class="title">⭐ Избранные задачи (<span id="fav-count">0</span>)</span>
+            <span class="iq-badge" id="record-fav">Рекорд: —</span>
+        </button>
+
+        <button class="btn btn-large" style="background: #2d3748; color: white;" onclick="showScreen('study-screen'); generateStudyTables();">📖 Режим изучения</button>
+    </div>
+
+    <div id="param-screen" class="screen">
+        <h2 id="param-title">Настройки параметров</h2>
+        
+        <div id="param-section-standard">
+            <div class="param-section">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="margin:0; font-size:16px;">1. Предел умножения:</h3>
+                    <button style="padding:4px 8px; font-weight:bold; cursor:pointer;" onclick="toggleSelectAllRanges()">Выбрать все</button>
+                </div>
+                <div class="checkbox-group">
+                    <label class="checkbox-label"><input type="checkbox" class="range-chkbx" value="1-10" checked> до 10 (Стандарт)</label>
+                    <label class="checkbox-label"><input type="checkbox" class="range-chkbx" value="11-20"> от 11 до 20</label>
+                    <label class="checkbox-label"><input type="checkbox" class="range-chkbx" value="21-30"> от 21 до 30</label>
+                    <label class="checkbox-label"><input type="checkbox" class="range-chkbx" value="31-40"> от 31 до 40</label>
+                    <label class="checkbox-label"><input type="checkbox" class="range-chkbx" value="41-50"> от 41 до 50</label>
+                </div>
+            </div>
+            <div class="param-section">
+                <h3 style="margin:0 0 10px 0; font-size:16px;">2. Формат игры:</h3>
+                <div style="display:flex; gap:10px;">
+                    <label class="checkbox-label" style="flex:1;"><input type="radio" name="game-mode" value="20" checked> 20 вопросов</label>
+                    <label class="checkbox-label" style="flex:1;"><input type="radio" name="game-mode" value="inf"> Безлимит ♾️</label>
+                </div>
+            </div>
+        </div>
+
+        <div id="param-section-fav" style="display: none;">
+            <div class="param-section">
+                <h3 style="margin:0 0 10px 0; font-size:16px;">Выберите количество вопросов по вашему избранному:</h3>
+                <div class="checkbox-group">
+                    <label class="checkbox-label"><input type="radio" name="fav-count-opt" value="10"> 10 задач</label>
+                    <label class="checkbox-label"><input type="radio" name="fav-count-opt" value="20" checked> 20 задач</label>
+                    <label class="checkbox-label"><input type="radio" name="fav-count-opt" value="30"> 30 задач</label>
+                    <label class="checkbox-label"><input type="radio" name="fav-count-opt" value="40"> 40 задач</label>
+                    <label class="checkbox-label" style="grid-column: span 2;"><input type="radio" name="fav-count-opt" value="all"> Все задачи из списка</label>
+                    <label class="checkbox-label" style="grid-column: span 2; border-color: #ffd700;"><input type="radio" name="fav-count-opt" value="inf"> Бесконечный режим ♾️</label>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn btn-large" id="param-start-btn" onclick="buildQuestionsAndStart()" style="color:white;">Старт 🏁</button>
+        <button class="btn btn-large" style="background-color: #a0aec0; color: white;" onclick="showScreen('menu-screen')">В меню</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="game-top-bar">
+            <div id="game-progress">Вопрос: 1 / 20</div>
+            <div id="game-timer" class="record-indicator" style="color: var(--wrong-color); font-weight: bold;">⏱️ 20с</div>
+            <div class="record-indicator" id="game-record-view">Рекорд: —</div>
+            <button style="cursor:pointer; padding:4px 8px; background:#2d3748; color:white; border:none; border-radius:6px; font-weight: 600;" id="game-action-btn" onclick="goToParamsFromGame()">🔧 Настройки</button>
+        </div>
+        <div id="question-text">X × X = ?</div>
+        <div class="options-grid" id="options-container"></div>
+        <div style="margin-bottom: 10px; height: 50px;">
+            <button id="fav-toggle-btn" onclick="toggleFavorites()">⭐ В избранное</button>
+        </div>
+    </div>
+
+    <div id="results-screen" class="screen">
+        <h2>Твой ментальный результат</h2>
+        <div class="iq-result-box" id="result-iq-value">120</div>
+        <div class="result-status-text" id="result-status-lbl">Нормальный интеллект 🧠</div>
+        
+        <div class="param-section" style="text-align: center; font-size: 16px; font-weight: 600;">
+            <div id="result-breakdown">Правильных ответов: 18 из 20</div>
+            <div id="result-highscore-alert" style="color: #38a169; margin-top: 8px; display: none;">🎉 Новый рекорд побит!</div>
+        </div>
+        
+        <button class="btn btn-large color-mixed" onclick="restartCurrentGame()">🔄 Играть снова</button>
+        <button class="btn btn-large" style="background-color: #2d3748; color: white;" onclick="backToMenu()">🔙 Вернуться в меню</button>
+    </div>
+
+    <div id="study-screen" class="screen">
+        <h2>Режим изучения (до ×10) 📖</h2>
+        <div class="study-grid" id="study-container"></div>
+        <button class="btn btn-large" style="background-color: #a0aec0; color: white; margin-top: 20px;" onclick="showScreen('menu-screen')">🔙 В меню</button>
+    </div>
+</div>
+
+<script>
+    const specialEmojis = { 4: '🐮', 6: '🐰', 90: '🚗', 2: '🐱', 3: '🐶', 5: '🦊', 8: '🦁', 10: '🐵', 25: '🦋', 100: '🤖' };
+    const generalEmojis = ['🍒','🥑','🧀','🥨','🍿','🥞','🍤','🍭','🍫','🍇','🥝','🥥','🌽','🌶️','🍄','🌻','🌲','🌵','🌊','⚡','🔥','🎒','🧩','🎯','🛹','🎺','🎁','🎉','🔔','🔋','🪐','🍀','⚓','🏹','🚕','🏎️'];
+
+    function getEmojiForNumber(num) {
+        if (specialEmojis[num]) return specialEmojis[num];
+        let hash = Math.abs(num * 19 + 7);
+        return generalEmojis[hash % generalEmojis.length];
+    }
+
+    let currentCategory = null; 
+    let currentQuestionsPool = [];
+    let gameQuestionsQueue = [];
+    let currentQuestionIndex = 0;
+    let isInfinityMode = false;
+    
+    let correctCount = 0;
+    let wrongCount = 0;
+    let selectedRangesCount = 1;
+
+    let iqRecords = JSON.parse(localStorage.getItem('multiplication_iq_records')) || {};
+    let favorites = JSON.parse(localStorage.getItem('multiplicationFavs')) || [];
+    let currentA = 0, currentB = 0, answered = false;
+    
+    let timerInterval = null;
+    let timeLeft = 20;
+    let currentCorrectAns = 0;
+
+    renderMenuCards();
+    updateFavCountUI();
+
+    // ФУНКЦИЯ СБРОСА ДАННЫХ
+    function resetAllData() {
+        let isConfirmed = confirm("Вы уверены, что хотите сбросить ВСЮ статистику, рекорды IQ и удалить Избранное? Это действие нельзя отменить!");
+        
+        if (isConfirmed) {
+            localStorage.removeItem('multiplication_iq_records');
+            localStorage.removeItem('multiplicationFavs');
+            
+            iqRecords = {};
+            favorites = [];
+            
+            renderMenuCards();
+            updateFavCountUI();
+            
+            alert("Все данные успешно сброшены. Удачи в достижении новых высот! 🚀");
+        }
+    }
+
+    function updateFavCountUI() {
+        document.getElementById('fav-count').innerText = favorites.length;
+    }
+
+    function renderMenuCards() {
+        let container = document.getElementById('menu-cards-container');
+        container.innerHTML = '';
+        
+        for (let i = 2; i <= 9; i++) {
+            let rec = iqRecords[i] || null;
+            let statusText = "🔴 Надо учить";
+            if (rec) {
+                if (rec >= 135) statusText = "💎 Гений";
+                else if (rec >= 115) statusText = "🟢 Отлично";
+                else if (rec >= 90) statusText = "🟡 Норма";
+            }
+            
+            let card = document.createElement('button');
+            card.className = `menu-card color-${i}`;
+            card.onclick = () => openParams(i);
+            card.innerHTML = `
+                <span class="title">На ${i}</span>
+                <span class="iq-badge">Рекорд: ${rec ? rec + ' IQ' : '—'}</span>
+                <span class="status-dot">${statusText}</span>
+            `;
+            container.appendChild(card);
+        }
+
+        let mixedRec = iqRecords['mixed'] || null;
+        document.getElementById('record-mixed').innerText = mixedRec ? `Рекорд: ${mixedRec} IQ` : 'Рекорд: —';
+
+        let favRec = iqRecords['fav'] || null;
+        document.getElementById('record-fav').innerText = favRec ? `Рекорд: ${favRec} IQ` : 'Рекорд: —';
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function openParams(category) {
+        if (category === 'fav' && favorites.length === 0) {
+            alert('В избранном пусто! Добавляйте сложные задачи кнопкой ⭐ во время игры в обычных режимах.');
+            return;
+        }
+
+        currentCategory = category;
+        let startBtn = document.getElementById('param-start-btn');
+        startBtn.className = `btn btn-large color-${category}`;
+
+        if (category === 'fav') {
+            document.getElementById('param-section-standard').style.display = 'none';
+            document.getElementById('param-section-fav').style.display = 'block';
+            document.getElementById('param-title').innerText = '⭐ Настройка Избранного';
+        } else {
+            document.getElementById('param-section-standard').style.display = 'block';
+            document.getElementById('param-section-fav').style.display = 'none';
+            let titleText = category === 'mixed' ? '🔀 Смешанный режим' : `Таблица на ${category}`;
+            document.getElementById('param-title').innerText = `Параметры: ${titleText}`;
+        }
+        
+        showScreen('param-screen');
+    }
+
+    function toggleSelectAllRanges() {
+        let checkboxes = document.querySelectorAll('.range-chkbx');
+        let allChecked = Array.from(checkboxes).every(c => c.checked);
+        checkboxes.forEach(c => c.checked = !allChecked);
+    }
+
+    function goToParamsFromGame() {
+        clearInterval(timerInterval);
+        if (isInfinityMode) {
+            finishGameAndCalculateIQ();
+        } else {
+            openParams(currentCategory);
+        }
+    }
+
+    function buildQuestionsAndStart() {
+        clearInterval(timerInterval);
+        correctCount = 0;
+        wrongCount = 0;
+        currentQuestionIndex = 0;
+        gameQuestionsQueue = [];
+
+        if (currentCategory === 'fav') {
+            currentQuestionsPool = [...favorites];
+            let favOpt = document.querySelector('input[name="fav-count-opt"]:checked').value;
+            isInfinityMode = (favOpt === 'inf');
+
+            if (isInfinityMode) {
+                document.getElementById('game-action-btn').innerText = "🏁 Финиш";
+            } else {
+                document.getElementById('game-action-btn').innerText = "🔧 Настройки";
+                let targetCount = 20;
+                if (favOpt === 'all') targetCount = currentQuestionsPool.length;
+                else targetCount = parseInt(favOpt);
+
+                let tempPool = [...currentQuestionsPool];
+                shuffleArray(tempPool);
+
+                for (let i = 0; i < targetCount; i++) {
+                    if (tempPool.length === 0) {
+                        tempPool = [...currentQuestionsPool];
+                        shuffleArray(tempPool);
+                    }
+                    gameQuestionsQueue.push(tempPool.pop());
+                }
+            }
+        } else {
+            let checkboxes = document.querySelectorAll('.range-chkbx');
+            let allowedB = [];
+            selectedRangesCount = 0;
+
+            checkboxes.forEach(cb => {
+                if (cb.checked) {
+                    selectedRangesCount++;
+                    let parts = cb.value.split('-');
+                    for (let i = parseInt(parts[0]); i <= parseInt(parts[1]); i++) {
+                        allowedB.push(i);
+                    }
+                }
+            });
+
+            if (allowedB.length === 0) {
+                alert('Выберите хотя бы один диапазон чисел!');
+                return;
+            }
+
+            currentQuestionsPool = [];
+            if (currentCategory === 'mixed') {
+                for (let a = 2; a <= 9; a++) {
+                    allowedB.forEach(b => currentQuestionsPool.push({ a: a, b: b }));
+                }
+            } else {
+                allowedB.forEach(b => currentQuestionsPool.push({ a: currentCategory, b: b }));
+            }
+
+            let modeRadio = document.querySelector('input[name="game-mode"]:checked').value;
+            isInfinityMode = (modeRadio === 'inf');
+
+            if (isInfinityMode) {
+                document.getElementById('game-action-btn').innerText = "🏁 Финиш";
+            } else {
+                document.getElementById('game-action-btn').innerText = "🔧 Настройки";
+                let tempPool = [...currentQuestionsPool];
+                shuffleArray(tempPool);
+                for (let i = 0; i < 20; i++) {
+                    if (tempPool.length === 0) {
+                        tempPool = [...currentQuestionsPool];
+                        shuffleArray(tempPool);
+                    }
+                    gameQuestionsQueue.push(tempPool.pop());
+                }
+            }
+        }
+
+        let currentRecord = iqRecords[currentCategory] || null;
+        document.getElementById('game-record-view').innerText = currentRecord ? `Рекорд: ${currentRecord} IQ` : 'Рекорд: —';
+
+        showScreen('game-screen');
+        loadQuestion();
+    }
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    function loadQuestion() {
+        answered = false;
+        clearInterval(timerInterval);
+
+        if (!isInfinityMode && currentQuestionIndex >= gameQuestionsQueue.length) {
+            finishGameAndCalculateIQ();
+            return;
+        }
+
+        let progressElem = document.getElementById('game-progress');
+        if (isInfinityMode) {
+            progressElem.innerText = `♾️ Безлимит | Решено: ${correctCount}`;
+        } else {
+            progressElem.innerText = `Вопрос: ${currentQuestionIndex + 1} / ${gameQuestionsQueue.length}`;
+        }
+
+        let q = isInfinityMode 
+            ? currentQuestionsPool[Math.floor(Math.random() * currentQuestionsPool.length)]
+            : gameQuestionsQueue[currentQuestionIndex];
+
+        currentA = q.a;
+        currentB = q.b;
+        currentCorrectAns = currentA * currentB;
+
+        document.getElementById('question-text').innerText = `${currentA} × ${currentB} = ?`;
+        updateFavButtonState();
+
+        let options = new Set([currentCorrectAns]);
+        while (options.size < 5) {
+            let wrongAns = currentCorrectAns + currentA * (Math.floor(Math.random() * 7) - 3);
+            if (wrongAns <= 0 || wrongAns === currentCorrectAns) {
+                wrongAns = currentCorrectAns + Math.floor(Math.random() * 20 - 10);
+            }
+            if (wrongAns > 0 && wrongAns !== currentCorrectAns) options.add(wrongAns);
+        }
+
+        let optionsArray = Array.from(options);
+        shuffleArray(optionsArray);
+
+        let container = document.getElementById('options-container');
+        container.innerHTML = '';
+        optionsArray.forEach(opt => {
+            let btn = document.createElement('button');
+            btn.className = 'btn option-btn';
+            btn.innerText = `${opt} ${getEmojiForNumber(opt)}`;
+            btn.onclick = () => checkAnswer(btn, opt, currentCorrectAns);
+            container.appendChild(btn);
+        });
+
+        // Запуск таймера на 20 секунд
+        timeLeft = 20;
+        document.getElementById('game-timer').innerText = `⏱️ ${timeLeft}с`;
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('game-timer').innerText = `⏱️ ${timeLeft}с`;
+            if (timeLeft <= 0) {
+                handleTimeOut();
+            }
+        }, 1000);
+    }
+
+    function checkAnswer(btn, selected, correct) {
+        if (answered) return;
+        answered = true;
+        clearInterval(timerInterval);
+
+        let allButtons = document.querySelectorAll('.option-btn');
+
+        if (selected === correct) {
+            btn.classList.add('correct');
+            correctCount++;
+            setTimeout(() => { currentQuestionIndex++; loadQuestion(); }, 700); 
+        } else {
+            btn.classList.add('wrong');
+            wrongCount++;
+            allButtons.forEach(b => {
+                if (parseInt(b.innerText) === correct) b.classList.add('correct');
+            });
+            setTimeout(() => { currentQuestionIndex++; loadQuestion(); }, 2500);
+        }
+    }
+
+    function handleTimeOut() {
+        if (answered) return;
+        answered = true;
+        clearInterval(timerInterval);
+
+        wrongCount++;
+        let allButtons = document.querySelectorAll('.option-btn');
+        allButtons.forEach(b => {
+            if (parseInt(b.innerText) === currentCorrectAns) b.classList.add('correct');
+        });
+
+        setTimeout(() => { currentQuestionIndex++; loadQuestion(); }, 2500);
+    }
+
+    function finishGameAndCalculateIQ() {
+        clearInterval(timerInterval);
+        let finalIQ = 70; 
+        let total = correctCount + wrongCount;
+
+        if (total === 0) {
+            backToMenu();
+            return;
+        }
+
+        let difficultyMultiplier = 1;
+        if (currentCategory !== 'fav') {
+            difficultyMultiplier = 1 + (selectedRangesCount - 1) * 0.15;
+            if (currentCategory === 'mixed') difficultyMultiplier += 0.1;
+        } else {
+            difficultyMultiplier = 1.05; 
+        }
+
+        if (!isInfinityMode) {
+            let accuracy = correctCount / total;
+            finalIQ = Math.round((70 + (accuracy * 60) + (correctCount * 0.5)) * difficultyMultiplier);
+        } else {
+            if (total < 5 && currentCategory === 'fav') {
+                alert('Решите хотя бы 5 задач для калибровки IQ в Избранном!');
+                backToMenu();
+                return;
+            } else if (total < 10 && currentCategory !== 'fav') {
+                alert('Нужно решить хотя бы 10 примеров для калибровки IQ!');
+                backToMenu();
+                return;
+            }
+            let accuracy = correctCount / total;
+            finalIQ = Math.round((80 + (accuracy * 50) + (correctCount * 0.4)) * difficultyMultiplier);
+        }
+
+        if (finalIQ > 200) finalIQ = 200;
+        if (finalIQ < 50) finalIQ = 50;
+
+        let isNewRecord = false;
+        let oldRecord = iqRecords[currentCategory] || 0;
+        if (finalIQ > oldRecord) {
+            iqRecords[currentCategory] = finalIQ;
+            localStorage.setItem('multiplication_iq_records', JSON.stringify(iqRecords));
+            isNewRecord = true;
+        }
+
+        let statusText = "Нормальный интеллект 🧠";
+        if (finalIQ >= 140) statusText = "Уровень Эйнштейна! Сверхразум 🪐";
+        else if (finalIQ >= 120) statusText = "Высокий интеллект (Выдающийся мастер) 💎";
+        else if (finalIQ >= 90) statusText = "Хорошая норма (Отличная реакция) 👍";
+        else statusText = "Требуется тренировка памяти 🔴";
+
+        document.getElementById('result-iq-value').innerText = `${finalIQ} IQ`;
+        document.getElementById('result-status-lbl').innerText = statusText;
+        document.getElementById('result-breakdown').innerText = isInfinityMode 
+            ? `Верно: ${correctCount} | Ошибок: ${wrongCount} (Всего решено: ${total})`
+            : `Верно: ${correctCount} из ${total} раундов | Ошибок: ${wrongCount}`;
+        
+        document.getElementById('result-highscore-alert').style.display = isNewRecord ? 'block' : 'none';
+
+        showScreen('results-screen');
+    }
+
+    function restartCurrentGame() {
+        buildQuestionsAndStart();
+    }
+
+    function backToMenu() {
+        clearInterval(timerInterval);
+        renderMenuCards();
+        updateFavCountUI();
+        showScreen('menu-screen');
+    }
+
+    function toggleFavorites() {
+        let index = favorites.findIndex(f => f.a === currentA && f.b === currentB);
+        if (index > -1) { favorites.splice(index, 1); } 
+        else { favorites.push({ a: currentA, b: currentB }); }
+        localStorage.setItem('multiplicationFavs', JSON.stringify(favorites));
+        updateFavCountUI();
+        updateFavButtonState();
+    }
+
+    function updateFavButtonState() {
+        let isFav = favorites.some(f => f.a === currentA && f.b === currentB);
+        let favBtn = document.getElementById('fav-toggle-btn');
+        if (isFav) {
+            favBtn.innerText = '❌ Из избранного';
+            favBtn.style.backgroundColor = '#fed7d7'; favBtn.style.color = '#9b2c2c';
+        } else {
+            favBtn.innerText = '⭐ В избранное';
+            favBtn.style.backgroundColor = '#fff'; favBtn.style.color = '#2d3748';
+        }
+    }
+
+    function generateStudyTables() {
+        let container = document.getElementById('study-container');
+        container.innerHTML = '';
+        for (let i = 2; i <= 9; i++) {
+            let tableDiv = document.createElement('div');
+            tableDiv.className = `study-table color-${i}`;
+            let header = document.createElement('h3');
+            header.innerText = `Таблица на ${i}`;
+            tableDiv.appendChild(header);
+            for (let j = 1; j <= 10; j++) {
+                let row = document.createElement('div');
+                let res = i * j;
+                row.innerText = `${i} × ${j} = ${res} ${getEmojiForNumber(res)}`;
+                tableDiv.appendChild(row);
+            }
+            container.appendChild(tableDiv);
+        }
+    }
+</script>
+</body>
+</html>
